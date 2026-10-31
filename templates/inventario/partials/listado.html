@@ -1,0 +1,107 @@
+{% if q %}
+  <section
+    class="mt-6 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_18px_45px_-30px_rgba(15,23,42,0.45)]"
+    aria-label="Resultados de búsqueda"
+  >
+    {% if resultados %}
+      <div>
+        {% for producto in resultados %}
+          {% include "inventario/partials/resultado_fila.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="px-6 py-12 text-center">
+        <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <p class="mt-4 text-[15px] font-semibold text-slate-800">Sin coincidencias para «{{ q }}»</p>
+        <p class="mt-1 text-sm text-slate-500">Revisa la ortografía o crea el producto con ese nombre.</p>
+      </div>
+    {% endif %}
+
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 px-5 py-3.5 text-sm">
+      <p class="text-slate-500">¿No lo encuentras?</p>
+      <button
+        type="button"
+        class="font-semibold text-blue-600 transition hover:text-blue-700 hover:underline"
+        hx-get="{% url 'inventario:producto_nuevo' %}"
+        hx-target="#modal"
+        hx-swap="innerHTML"
+      >
+        Crear producto nuevo
+      </button>
+
+      {% if total > resultados|length %}
+        <button
+          type="button"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+          data-ir-tabla
+        >
+          Ver los {{ total }} resultados
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 5v14m0 0 5-5m-5 5-5-5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+
+{% include "inventario/partials/stats.html" %}
+
+{% if not q or total %}
+<section
+  id="tabla-productos"
+  class="mt-7 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+    <div>
+      <h2 class="text-[15px] font-semibold text-slate-900">
+        {% if q %}Resultados en la tabla{% else %}Todos los productos{% endif %}
+      </h2>
+      <p class="mt-0.5 text-[13px] text-slate-500">
+        {{ total }} producto{{ total|pluralize:"s" }}{% if familia_slug %} en esta familia{% endif %}{% if q %} para «{{ q }}»{% endif %}
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <p class="hidden text-xs text-slate-400 sm:block">
+        Escribe cuánto sumar y pulsa
+        <span class="font-semibold text-slate-500">+</span>. Con 1 unidad se suma al instante.
+      </p>
+      <div class="inline-flex items-center gap-2.5">
+        <span class="text-sm font-semibold text-slate-700">Magic</span>
+        <form method="get" action="{% url 'inventario:index' %}">
+          {% if q %}<input type="hidden" name="q" value="{{ q }}" />{% endif %}
+          {% if familia_slug %}<input type="hidden" name="familia" value="{{ familia_slug }}" />{% endif %}
+          {% if estado %}<input type="hidden" name="estado" value="{{ estado }}" />{% endif %}
+          <input type="hidden" name="magic" value="{% if magic %}0{% else %}1{% endif %}" />
+          <button
+            type="submit"
+            role="switch"
+            class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-4 focus:ring-blue-100"
+            style="width: 44px; height: 24px; background-color: {% if magic %}#2563eb{% else %}#cbd5e1{% endif %};"
+            aria-label="Ordenar productos por cantidad de cambios de stock"
+            aria-checked="{% if magic %}true{% else %}false{% endif %}"
+            title="{% if magic %}Desactivar Magic{% else %}Activar Magic{% endif %}"
+          >
+            <span
+              class="pointer-events-none inline-block size-4 rounded-full bg-white shadow-sm transition-transform"
+              style="{% if magic %}transform: translateX(22px);{% else %}transform: translateX(4px);{% endif %}"
+            ></span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% include "inventario/partials/tabla.html" %}
+</section>
+{% endif %}
+
+{% if es_htmx %}
+  {% include "inventario/partials/contador.html" %}
+  {% include "inventario/partials/limpiar_filtros.html" with oob=True %}
+{% endif %}

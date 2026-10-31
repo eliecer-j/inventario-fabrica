@@ -1,0 +1,27 @@
+<section
+  id="stats"
+  {% if oob %}hx-swap-oob="outerHTML"{% endif %}
+  class="mt-5 grid gap-2.5 sm:grid-cols-3"
+  aria-label="Resumen de inventario"
+>
+  <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-white px-4 py-2.5 shadow-sm">
+    <p class="text-[13px] font-medium text-slate-500">Productos</p>
+    <p class="text-[22px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
+      {{ estadisticas.productos }}
+    </p>
+  </article>
+
+  <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-white px-4 py-2.5 shadow-sm">
+    <p class="text-[13px] font-medium text-slate-500">Unidades en stock</p>
+    <p class="text-[22px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
+      {{ estadisticas.unidades }}
+    </p>
+  </article>
+
+  <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-white px-4 py-2.5 shadow-sm">
+    <p class="text-[13px] font-medium text-slate-500">Agotados</p>
+    <p class="text-[22px] leading-none font-semibold tracking-tight tabular-nums {% if estadisticas.agotados %}text-rose-600{% else %}text-slate-900{% endif %}">
+      {{ estadisticas.agotados }}
+    </p>
+  </article>
+</section>

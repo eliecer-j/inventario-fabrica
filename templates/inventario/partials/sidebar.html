@@ -1,0 +1,88 @@
+{% url 'inventario:index' as url_inventario %}
+<div
+  id="sidebar-fondo"
+  class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-[1px] lg:hidden"
+  data-cerrar-sidebar
+></div>
+
+<aside
+  id="sidebar"
+  class="fixed inset-y-0 left-0 z-50 flex w-[272px] -translate-x-full flex-col bg-tinta px-5 pt-9 pb-6 text-white shadow-2xl transition-transform duration-200 ease-out lg:translate-x-0 lg:shadow-none"
+  aria-label="Menú principal"
+>
+  <div class="flex items-center justify-between px-3">
+    <a href="{{ url_inventario }}" class="text-[25px] font-semibold tracking-tight">
+      Fábrica <span class="text-white/55">Stock</span>
+    </a>
+    <button
+      type="button"
+      class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
+      data-cerrar-sidebar
+      aria-label="Cerrar menú"
+    >
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <nav class="mt-11 space-y-1.5" aria-label="Módulos">
+    <a
+      href="{{ url_inventario }}"
+      class="flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-medium transition {% if modulo == 'inventario' %}bg-marca text-white shadow-[0_8px_20px_-10px_rgba(37,99,235,0.9)]{% else %}text-slate-300/85 hover:bg-white/[0.06] hover:text-white{% endif %}"
+      {% if modulo == 'inventario' %}aria-current="page"{% endif %}
+    >
+      Inventario
+    </a>
+
+    <a
+      href="{% url 'inventario:remisiones' %}"
+      class="flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-medium transition {% if modulo == 'remisiones' %}bg-marca text-white shadow-[0_8px_20px_-10px_rgba(37,99,235,0.9)]{% else %}text-slate-300/85 hover:bg-white/[0.06] hover:text-white{% endif %}"
+      {% if modulo == 'remisiones' %}aria-current="page"{% endif %}
+    >
+      Remisiones
+    </a>
+
+    <a
+      href="{% url 'inventario:movimientos' %}"
+      class="flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-medium transition {% if modulo == 'movimientos' %}bg-marca text-white shadow-[0_8px_20px_-10px_rgba(37,99,235,0.9)]{% else %}text-slate-300/85 hover:bg-white/[0.06] hover:text-white{% endif %}"
+      {% if modulo == 'movimientos' %}aria-current="page"{% endif %}
+    >
+      Movimientos
+    </a>
+    <a
+      href="{% url 'inventario:respaldos' %}"
+      class="flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-medium transition {% if modulo == 'respaldos' %}bg-marca text-white shadow-[0_8px_20px_-10px_rgba(37,99,235,0.9)]{% else %}text-slate-300/85 hover:bg-white/[0.06] hover:text-white{% endif %}"
+      {% if modulo == 'respaldos' %}aria-current="page"{% endif %}
+    >
+      Respaldos
+    </a>
+  </nav>
+
+  <div class="mt-auto px-4 pt-8">
+    <div class="rounded-xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
+      <p class="text-[11px] font-medium tracking-[0.14em] text-white/35 uppercase">
+        Sesión
+      </p>
+      <p class="mt-1 truncate text-sm font-medium text-white/70">
+        {{ user.get_full_name|default:user.get_username }}
+      </p>
+      <p class="truncate text-[12px] text-white/45">
+        {{ user.get_username }}{% if user.is_staff %} · Administrador{% endif %}
+      </p>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.06] px-3 py-2.5 text-[13px] font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Cerrar sesión
+        </button>
+      </form>
+    </div>
+    <p class="mt-4 px-1 text-[11px] text-white/25">Fábrica Stock · v1.0</p>
+  </div>
+</aside>

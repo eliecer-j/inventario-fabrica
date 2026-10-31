@@ -1,0 +1,91 @@
+{% load static static_v %}
+<!doctype html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Acceso al inventario de Fábrica Stock." />
+    <title>Ingresar · Fábrica Stock</title>
+    <link
+      rel="preload"
+      href="{% static 'fonts/inter-latin-wght-normal.woff2' %}"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="{% static_v 'css/app.css' %}" />
+  </head>
+  <body class="min-h-screen bg-nieve font-sans text-slate-900 antialiased">
+    <main class="flex min-h-screen items-center justify-center px-5 py-16">
+      <div class="w-full max-w-sm">
+        <div class="text-center">
+          <p class="text-[25px] font-semibold tracking-tight text-slate-900">
+            Fábrica <span class="text-slate-400">Stock</span>
+          </p>
+          <p class="mt-1.5 text-sm text-slate-500">
+            Ingresa para registrar quién hace cada cambio.
+          </p>
+        </div>
+
+        <div class="mt-6 rounded-2xl border border-slate-200/70 bg-white p-5 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.45)]">
+          {% if form.errors %}
+            <div
+              class="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-700"
+              role="alert"
+            >
+              <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-rose-500"></span>
+              <p class="flex-1">
+                Usuario o contraseña incorrectos. Inténtalo de nuevo.
+              </p>
+            </div>
+          {% endif %}
+
+          <form method="post" action="{% url 'login' %}" class="grid gap-4">
+            {% csrf_token %}
+            <div>
+              <label for="id_username" class="mb-1.5 block text-sm font-medium text-slate-700">
+                Usuario
+              </label>
+              <input
+                id="id_username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                autofocus
+                required
+                placeholder="Tu usuario"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+            </div>
+
+            <div>
+              <label for="id_password" class="mb-1.5 block text-sm font-medium text-slate-700">
+                Contraseña
+              </label>
+              <input
+                id="id_password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="Tu contraseña"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+            </div>
+
+            <input type="hidden" name="next" value="{{ next }}" />
+
+            <button
+              type="submit"
+              class="mt-1 h-10 w-full rounded-xl bg-marca px-5 text-sm font-semibold text-white shadow-[0_8px_18px_-10px_rgba(37,99,235,0.9)] transition hover:bg-marca-oscuro"
+            >
+              Ingresar
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,172 @@
+{% load humanize %}
+<section
+  id="remision-preview"
+  class="mt-7 overflow-hidden rounded-2xl border border-blue-200/70 bg-white shadow-[0_18px_45px_-30px_rgba(37,99,235,0.45)]"
+  aria-label="Previsualización de la remisión"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-[15px] font-semibold text-slate-900">Previsualización</h2>
+        <span class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200/70">
+          Sin aplicar
+        </span>
+      </div>
+      <p class="mt-0.5 truncate text-[13px] text-slate-500">
+        {{ remision.archivo }}{% if remision.referencia %} · {{ remision.referencia }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2.5 px-5 pt-4 sm:px-6 lg:grid-cols-4">
+    <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3.5 py-2.5">
+      <p class="text-[12px] font-medium text-slate-500">Productos</p>
+      <p class="text-[19px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">{{ remision.total_productos|intcomma }}</p>
+    </article>
+    <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3.5 py-2.5">
+      <p class="text-[12px] font-medium text-slate-500">Unidades en remisión</p>
+      <p class="text-[19px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">{{ remision.total_unidades|intcomma }}</p>
+    </article>
+    <article class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-2.5">
+      <p class="text-[12px] font-medium text-emerald-700">A descontar</p>
+      <p class="text-[19px] leading-none font-semibold tracking-tight text-emerald-800 tabular-nums">{{ remision.total_descontado|intcomma }}</p>
+    </article>
+    <article class="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 {% if remision.total_faltante %}border-rose-200/70 bg-rose-50/70{% else %}border-slate-200/70 bg-slate-50/60{% endif %}">
+      <p class="text-[12px] font-medium {% if remision.total_faltante %}text-rose-700{% else %}text-slate-500{% endif %}">Faltante</p>
+      <p class="text-[19px] leading-none font-semibold tracking-tight tabular-nums {% if remision.total_faltante %}text-rose-700{% else %}text-slate-900{% endif %}">{{ remision.total_faltante|intcomma }}</p>
+    </article>
+  </div>
+
+  {% if remision.total_faltante %}
+    <div class="mx-5 mt-3 sm:mx-6">
+      <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-900">
+        <svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 8v5m0 3.5v.5M12 3.5 2.8 20h18.4L12 3.5Z" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <p>
+          <span class="font-semibold">{{ remision.total_faltante|intcomma }} unidades</span>
+          no se podrán descontar porque el stock no alcanza. Esos productos quedarán en 0.
+        </p>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if remision.total_ignorados %}
+    <div class="mx-5 mt-3 sm:mx-6">
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-[13px] text-slate-600">
+        <p>
+          <span class="font-semibold text-slate-800">{{ remision.total_ignorados }} productos</span>
+          del archivo no existen en el inventario y se ignorarán.
+        </p>
+        {% if remision.ignorados %}
+          <ul class="mt-1.5 space-y-0.5 text-[12px] text-slate-500">
+            {% for nombre in remision.ignorados|slice:":5" %}
+              <li class="truncate">· {{ nombre }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="mt-4 hidden max-h-[420px] overflow-auto border-y border-slate-100 sm:block">
+    <table class="w-full min-w-[640px] border-collapse text-left">
+      <thead class="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(226,232,240,1)]">
+        <tr class="text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
+          <th class="px-5 py-2.5 sm:px-6">Producto</th>
+          <th class="px-4 py-2.5 text-right">Stock actual</th>
+          <th class="px-4 py-2.5 text-right">Remisión</th>
+          <th class="px-4 py-2.5 text-right">Queda</th>
+          <th class="px-5 py-2.5 text-right sm:px-6">Faltante</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for linea in lineas %}
+          <tr class="border-b border-slate-100/80 text-[13px] last:border-b-0">
+            <td class="px-5 py-2.5 sm:px-6">
+              <p class="font-medium text-slate-900">{{ linea.producto_nombre|default:"Producto eliminado" }}</p>
+              <p class="mt-0.5 text-[12px] text-slate-500">
+                {{ linea.familia_nombre|default:"Sin familia" }}{% if linea.variacion %} · {{ linea.variacion }}{% endif %}{% if linea.eliminado %} · Eliminado{% endif %}
+              </p>
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">{{ linea.stock_anterior|intcomma }}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums font-semibold text-slate-900">{{ linea.unidades|intcomma }}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums font-semibold {% if linea.eliminado %}text-slate-400{% elif linea.stock_nuevo == 0 %}text-rose-600{% else %}text-slate-900{% endif %}">{% if linea.eliminado %}—{% else %}{{ linea.stock_nuevo|intcomma }}{% endif %}</td>
+            <td class="px-5 py-2.5 text-right tabular-nums sm:px-6 {% if linea.faltante or linea.eliminado %}text-rose-600{% else %}text-slate-300{% endif %}">{% if linea.eliminado %}{{ linea.unidades|intcomma }}{% else %}{{ linea.faltante|intcomma }}{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-500">
+              Ningún producto del archivo existe en el inventario.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="max-h-[420px] overflow-auto border-y border-slate-100 sm:hidden">
+    {% for linea in lineas %}
+      <article class="border-b border-slate-100/80 px-5 py-3 last:border-b-0">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="truncate text-[13px] font-medium text-slate-900">{{ linea.producto_nombre|default:"Producto eliminado" }}</p>
+            <p class="mt-0.5 truncate text-[12px] text-slate-500">
+              {{ linea.familia_nombre|default:"Sin familia" }}{% if linea.variacion %} · {{ linea.variacion }}{% endif %}{% if linea.eliminado %} · Eliminado{% endif %}
+            </p>
+          </div>
+          <p class="shrink-0 text-[14px] font-semibold text-slate-900 tabular-nums">−{{ linea.unidades|intcomma }}</p>
+        </div>
+        <dl class="mt-2 grid grid-cols-3 gap-2">
+          <div>
+            <dt class="text-[10px] font-medium tracking-wide text-slate-400 uppercase">Stock</dt>
+            <dd class="text-[13px] font-medium text-slate-700 tabular-nums">{{ linea.stock_anterior|intcomma }}</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] font-medium tracking-wide text-slate-400 uppercase">Queda</dt>
+            <dd class="text-[13px] font-semibold tabular-nums {% if linea.eliminado %}text-slate-400{% elif linea.stock_nuevo == 0 %}text-rose-600{% else %}text-slate-900{% endif %}">{% if linea.eliminado %}—{% else %}{{ linea.stock_nuevo|intcomma }}{% endif %}</dd>
+          </div>
+          <div>
+            <dt class="text-[10px] font-medium tracking-wide text-slate-400 uppercase">Faltante</dt>
+            <dd class="text-[13px] font-medium tabular-nums {% if linea.faltante or linea.eliminado %}text-rose-600{% else %}text-slate-300{% endif %}">{% if linea.eliminado %}{{ linea.unidades|intcomma }}{% else %}{{ linea.faltante|intcomma }}{% endif %}</dd>
+          </div>
+        </dl>
+      </article>
+    {% empty %}
+      <p class="px-5 py-8 text-center text-sm text-slate-500">
+        Ningún producto del archivo existe en el inventario.
+      </p>
+    {% endfor %}
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 px-5 py-4 sm:px-6">
+    <p class="text-xs text-slate-500">El stock se descuenta solo al aplicar. Puedes descartar sin cambios.</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <form method="post" action="{% url 'inventario:remisiones_descartar' remision.pk %}">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+        >
+          Descartar
+        </button>
+      </form>
+      <form
+        method="post"
+        action="{% url 'inventario:remisiones_aplicar' remision.pk %}"
+        data-confirmar-remision="Se descontarán {{ remision.total_descontado|intcomma }} unidades de {{ remision.total_productos|intcomma }} productos.{% if remision.total_faltante %} {{ remision.total_faltante|intcomma }} unidades quedarán sin descontar por falta de stock.{% endif %}"
+      >
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="m5 12.5 4.2 4.2L19 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Aplicar remisión
+        </button>
+      </form>
+    </div>
+  </div>
+</section>

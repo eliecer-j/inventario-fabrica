@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Inventario · Fábrica Stock{% endblock %}
+
+{% block contenido %}
+<div class="mx-auto w-full max-w-[1440px] px-5 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-9">
+  <header class="flex flex-wrap items-start justify-between gap-5">
+    <div class="flex min-w-0 items-start gap-3">
+      <button
+        type="button"
+        class="-ml-1 mt-0.5 rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition hover:text-slate-900 lg:hidden"
+        data-abrir-sidebar
+        aria-label="Abrir menú"
+      >
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="min-w-0">
+        <h1 class="text-[27px] leading-tight font-semibold tracking-[-0.02em] text-slate-900 sm:text-[34px]">
+          Inventario de productos
+        </h1>
+        <p class="mt-1.5 text-[15px] text-slate-500">
+          Busca un producto y añade cantidad al stock.
+        </p>
+        <a
+          href="{% url 'inventario:movimientos' %}"
+          class="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-blue-600 transition hover:text-blue-700"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Ver movimientos del día
+        </a>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium whitespace-nowrap text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900 sm:gap-2 sm:px-3.5"
+        hx-get="{% url 'inventario:importar' %}"
+        hx-target="#modal"
+        hx-swap="innerHTML"
+        title="Importar stock desde un reporte"
+        aria-label="Importar stock desde un reporte"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="hidden sm:inline">Importar stock</span>
+      </button>
+
+      <a
+        href="{% url 'inventario:exportar_stock' %}"
+        class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium whitespace-nowrap text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900 sm:gap-2 sm:px-3.5"
+        title="Descargar el stock actual en Excel"
+        aria-label="Descargar el stock actual en Excel"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 4v11m0 0 4-4m-4 4-4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="hidden sm:inline">Exportar stock</span>
+      </a>
+
+      <button
+        type="button"
+        class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-marca px-3 text-sm font-semibold whitespace-nowrap text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.9)] transition hover:bg-marca-oscuro sm:gap-2 sm:px-3.5"
+        hx-get="{% url 'inventario:producto_nuevo' %}"
+        hx-target="#modal"
+        hx-swap="innerHTML"
+        title="Crear un producto nuevo"
+        aria-label="Crear un producto nuevo"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+        </svg>
+        <span class="hidden sm:inline">Nuevo producto</span>
+      </button>
+
+      <div
+        class="ml-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-tinta text-[13px] font-semibold tracking-wide text-white ring-4 ring-white/70"
+        title="Fábrica Stock"
+        aria-hidden="true"
+      >
+        FS
+      </div>
+    </div>
+  </header>
+
+  <form
+    id="filtros"
+    class="mt-7"
+    role="search"
+    autocomplete="off"
+    onsubmit="return false"
+  >
+    <input type="hidden" id="filtro-magic" name="magic" value="{% if magic %}1{% else %}0{% endif %}" />
+
+    <div
+      class="relative flex h-16 items-center rounded-2xl border-2 border-blue-500/80 bg-white shadow-[0_10px_30px_-22px_rgba(37,99,235,0.8)] transition focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-100"
+    >
+      <svg
+        class="pointer-events-none absolute left-5 size-5 text-slate-500"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" stroke-linecap="round" />
+      </svg>
+
+      <label for="buscador" class="sr-only">Buscar productos</label>
+      <input
+        id="buscador"
+        name="q"
+        type="text"
+        value="{{ q }}"
+        placeholder="Buscar por producto, familia o variación…"
+        class="h-full w-full rounded-2xl bg-transparent pr-12 pl-14 text-[16px] text-slate-900 outline-none placeholder:text-slate-400 sm:pr-44 sm:text-[17px]"
+        hx-get="{% url 'inventario:index' %}"
+        hx-trigger="input changed delay:250ms, search"
+        hx-target="#listado"
+        hx-swap="innerHTML"
+        hx-include="#filtros"
+        hx-push-url="true"
+        hx-indicator="#cargando-busqueda"
+      />
+
+      <div class="pointer-events-none absolute inset-y-0 right-5 flex items-center gap-3">
+        <span id="contador-busqueda" class="hidden text-sm text-slate-500 sm:inline">
+          {% if q %}{{ total }} coincidencia{{ total|pluralize:"s" }}{% endif %}
+        </span>
+        <svg
+          id="cargando-busqueda"
+          class="htmx-indicator size-4 animate-spin text-blue-500"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.2" stroke-width="3" />
+          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-2.5">
+      <label for="filtro-familia" class="sr-only">Filtrar por familia</label>
+      <select
+        id="filtro-familia"
+        name="familia"
+        class="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white pr-7 pl-2.5 text-[13px] font-medium text-slate-600 shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-50 sm:flex-none sm:pr-8 sm:pl-3 sm:text-sm"
+        hx-get="{% url 'inventario:index' %}"
+        hx-trigger="change"
+        hx-target="#listado"
+        hx-swap="innerHTML"
+        hx-include="#filtros"
+        hx-push-url="true"
+      >
+        <option value="">Todas las familias</option>
+        {% for familia in familias %}
+          <option value="{{ familia.slug }}" {% if familia.slug == familia_slug %}selected{% endif %}>
+            {{ familia.nombre }} ({{ familia.total }})
+          </option>
+        {% endfor %}
+      </select>
+
+      <label for="filtro-estado" class="sr-only">Filtrar por estado</label>
+      <select
+        id="filtro-estado"
+        name="estado"
+        class="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white pr-7 pl-2.5 text-[13px] font-medium text-slate-600 shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-50 sm:flex-none sm:pr-8 sm:pl-3 sm:text-sm"
+        hx-get="{% url 'inventario:index' %}"
+        hx-trigger="change"
+        hx-target="#listado"
+        hx-swap="innerHTML"
+        hx-include="#filtros"
+        hx-push-url="true"
+      >
+        <option value="">Todos los estados</option>
+        {% for valor, etiqueta in estados.items %}
+          <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+
+      {% include "inventario/partials/limpiar_filtros.html" %}
+
+      <p class="ml-auto hidden text-xs text-slate-400 md:block">
+        <kbd class="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] text-slate-500 shadow-sm">/</kbd>
+        buscar
+        <span class="mx-1 text-slate-300">·</span>
+        <kbd class="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] text-slate-500 shadow-sm">↓</kbd>
+        <kbd class="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] text-slate-500 shadow-sm">↑</kbd>
+        elegir
+        <span class="mx-1 text-slate-300">·</span>
+        <kbd class="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] text-slate-500 shadow-sm">Enter</kbd>
+        añadir
+      </p>
+    </div>
+  </form>
+
+  <div id="listado">
+    {% include "inventario/partials/listado.html" %}
+  </div>
+</div>
+{% endblock %}

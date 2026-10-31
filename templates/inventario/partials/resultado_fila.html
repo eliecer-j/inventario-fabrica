@@ -1,0 +1,80 @@
+<div data-resultado data-producto="{{ producto.pk }}" data-fila-producto="{{ producto.pk }}" class="resultado-fila flex flex-col gap-4 border-b border-slate-100/80 px-5 py-4 transition-colors last:border-b-0 sm:flex-row sm:items-center sm:gap-5">
+  <div class="min-w-0 flex-1">
+    <button
+      type="button"
+      class="max-w-full truncate text-left text-[15px] font-semibold text-blue-600 transition hover:text-blue-700 hover:underline"
+      hx-get="{% url 'inventario:producto_editar' producto.pk %}"
+      hx-target="#modal"
+      hx-swap="innerHTML"
+    >
+      {{ producto.nombre }}
+    </button>
+    <p class="mt-0.5 truncate text-[13px] text-slate-500">
+      {{ producto.familia.nombre }}{% if producto.variacion %} · {{ producto.variacion }}{% endif %}
+    </p>
+  </div>
+
+  <div class="w-28 shrink-0 sm:text-right">
+    <p data-estado-label="{{ producto.pk }}" class="text-[12px] font-medium {% if producto.estado == 'agotado' %}text-rose-500{% else %}text-slate-400{% endif %}">
+      {{ producto.estado_etiqueta }}
+    </p>
+    <p class="mt-0.5 text-[17px] font-semibold tabular-nums {% if producto.estado == 'agotado' %}text-rose-600{% else %}text-slate-900{% endif %}">
+      <span data-disponible="{{ producto.pk }}">{{ producto.stock }}</span>
+      <span class="text-[13px] font-medium" data-unidad="{{ producto.pk }}">{% if producto.stock == 1 %}ud{% else %}uds{% endif %}</span>
+    </p>
+  </div>
+
+  <form
+    class="flex items-center gap-3"
+    data-sumar-stock
+    hx-post="{% url 'inventario:agregar_stock' producto.pk %}"
+    hx-target="closest .resultado-fila"
+    hx-swap="outerHTML"
+    hx-disabled-elt="find button[type='submit']"
+  >
+    <div class="flex items-center gap-2" data-grupo-cantidad>
+      <label class="sr-only" for="cantidad-{{ producto.pk }}">Cantidad a sumar al stock de {{ producto.nombre_completo }}</label>
+      <input
+        id="cantidad-{{ producto.pk }}"
+        name="cantidad"
+        type="text"
+        value="1"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        autocomplete="off"
+        data-cantidad-sumar
+        title="Cantidad a sumar"
+        class="h-9 w-12 rounded-lg border border-slate-200 bg-white text-center text-[13px] font-semibold text-slate-900 tabular-nums shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+      />
+      <button
+        type="button"
+        data-pedir-confirmacion
+        class="h-9 rounded-lg bg-marca px-4 text-sm font-semibold text-white shadow-[0_8px_18px_-10px_rgba(37,99,235,0.9)] transition hover:bg-marca-oscuro"
+      >
+        Añadir
+      </button>
+    </div>
+
+    <div class="hidden items-center gap-2" data-grupo-confirmacion role="group" aria-live="polite">
+      <span class="text-sm font-medium whitespace-nowrap text-slate-600">
+        ¿Sumar <span data-cantidad-confirmar>1</span>?
+      </span>
+      <button
+        type="submit"
+        data-confirmar-suma
+        class="h-9 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+        aria-label="Confirmar suma"
+      >
+        Sumar
+      </button>
+      <button
+        type="button"
+        data-cancelar-suma
+        class="h-9 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+        aria-label="Cancelar suma"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+</div>

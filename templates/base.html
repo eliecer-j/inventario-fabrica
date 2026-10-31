@@ -1,0 +1,71 @@
+{% load static static_v %}
+<!doctype html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Inventario de productos de Fábrica Stock." />
+    <title>{% block titulo %}Fábrica Stock{% endblock %}</title>
+    <link
+      rel="preload"
+      href="{% static 'fonts/inter-latin-wght-normal.woff2' %}"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="{% static_v 'css/app.css' %}" />
+    <script src="{% static_v 'js/htmx.min.js' %}" defer></script>
+    <script src="{% static_v 'js/app.js' %}" defer></script>
+  </head>
+  <body
+    class="min-h-screen bg-nieve font-sans text-slate-900 antialiased"
+    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+    data-listado-url="{% url 'inventario:index' %}"
+    data-login-url="{% url 'login' %}"
+  >
+    <div class="min-h-screen lg:pl-[272px]">
+      {% include "inventario/partials/sidebar.html" %}
+
+      <div class="flex min-h-screen min-w-0 flex-col">
+        <main class="flex-1">
+          {% if messages %}
+            <div
+              class="mx-auto w-full max-w-[1440px] px-5 pt-6 sm:px-8 lg:px-10"
+              aria-live="polite"
+            >
+              {% for message in messages %}
+                <div
+                  class="alerta mb-3 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm {% if message.tags == 'error' %}border-rose-200 bg-rose-50 text-rose-800{% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-900{% else %}border-emerald-200 bg-emerald-50 text-emerald-900{% endif %}"
+                  role="status"
+                >
+                  <span class="mt-0.5 size-2 shrink-0 rounded-full {% if message.tags == 'error' %}bg-rose-500{% elif message.tags == 'warning' %}bg-amber-500{% else %}bg-emerald-500{% endif %}"></span>
+                  <p class="flex-1">{{ message }}</p>
+                  <button
+                    type="button"
+                    class="rounded-md p-1 opacity-60 transition hover:bg-black/5 hover:text-current"
+                    data-cerrar-alerta
+                    aria-label="Cerrar aviso"
+                  >
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+                    </svg>
+                  </button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% block contenido %}{% endblock %}
+        </main>
+      </div>
+    </div>
+
+    <div id="modal"></div>
+    <div
+      id="toasts"
+      class="pointer-events-none fixed inset-x-4 bottom-4 z-[70] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6"
+      aria-live="polite"
+      aria-atomic="false"
+    ></div>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "fabrica-stock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Inventario de Fábrica Stock",
+  "scripts": {
+    "css:build": "tailwindcss -i ./static/css/input.css -o ./static/css/app.css --minify",
+    "css:watch": "tailwindcss -i ./static/css/input.css -o ./static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3"
+  }
+}

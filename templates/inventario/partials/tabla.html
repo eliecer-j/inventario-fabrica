@@ -1,0 +1,129 @@
+<div class="relative overflow-x-auto">
+  <table class="w-full min-w-[780px] border-collapse text-left">
+    <thead class="sticky top-0 z-10 bg-white/95 backdrop-blur">
+      <tr class="border-b border-slate-100 text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
+        <th scope="col" class="px-5 py-3 font-semibold sm:px-6">Familia</th>
+        <th scope="col" class="px-4 py-3 font-semibold">Producto</th>
+        <th scope="col" class="px-4 py-3 font-semibold">Variación</th>
+        <th scope="col" class="px-4 py-3 text-center font-semibold">Stock</th>
+        <th scope="col" class="px-4 py-3 font-semibold">Estado</th>
+        <th scope="col" class="px-5 py-3 text-right font-semibold sm:px-6">
+          <span class="sr-only">Acciones</span>
+        </th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for producto in pagina %}
+        {% include "inventario/partials/fila.html" %}
+      {% empty %}
+        <tr>
+          <td colspan="6" class="px-6 py-16 text-center">
+            <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+              <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke-linejoin="round" />
+                <path d="M4 8.5 12 13l8-4.5M12 13v7" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <p class="mt-4 text-[15px] font-semibold text-slate-800">No hay productos que coincidan</p>
+            <p class="mt-1 text-sm text-slate-500">
+              Ajusta la búsqueda o los filtros, o crea un producto nuevo.
+            </p>
+            <button
+              type="button"
+              class="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-marca-oscuro"
+              hx-get="{% url 'inventario:producto_nuevo' %}"
+              hx-target="#modal"
+              hx-swap="innerHTML"
+            >
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+              </svg>
+              Nuevo producto
+            </button>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if pagina.paginator.num_pages > 1 %}
+  <div class="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <p class="text-xs text-slate-500">
+      Mostrando
+      <span class="font-medium text-slate-700">{{ pagina.start_index }}–{{ pagina.end_index }}</span>
+      de <span class="font-medium text-slate-700">{{ total }}</span>
+    </p>
+
+    <nav class="flex items-center gap-1" aria-label="Paginación de productos">
+      {% if pagina.has_previous %}
+        <a
+          href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ pagina.previous_page_number }}"
+          hx-get="?{% if querystring %}{{ querystring }}&{% endif %}page={{ pagina.previous_page_number }}"
+          hx-target="#listado"
+          hx-swap="innerHTML"
+          hx-push-url="true"
+          class="flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+          aria-label="Página anterior"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m14 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      {% else %}
+        <span class="flex size-9 items-center justify-center rounded-lg text-slate-300" aria-hidden="true">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m14 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      {% endif %}
+
+      {% for numero in paginas %}
+        {% if numero is None %}
+          <span class="px-1 text-sm text-slate-400" aria-hidden="true">…</span>
+        {% elif numero == pagina.number %}
+          <span
+            class="flex size-9 items-center justify-center rounded-lg bg-marca text-sm font-semibold text-white shadow-sm"
+            aria-current="page"
+          >{{ numero }}</span>
+        {% else %}
+          <a
+            href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ numero }}"
+            hx-get="?{% if querystring %}{{ querystring }}&{% endif %}page={{ numero }}"
+            hx-target="#listado"
+            hx-swap="innerHTML"
+            hx-push-url="true"
+            class="flex size-9 items-center justify-center rounded-lg text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >{{ numero }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if pagina.has_next %}
+        <a
+          href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ pagina.next_page_number }}"
+          hx-get="?{% if querystring %}{{ querystring }}&{% endif %}page={{ pagina.next_page_number }}"
+          hx-target="#listado"
+          hx-swap="innerHTML"
+          hx-push-url="true"
+          class="flex size-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+          aria-label="Página siguiente"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m10 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      {% else %}
+        <span class="flex size-9 items-center justify-center rounded-lg text-slate-300" aria-hidden="true">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m10 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      {% endif %}
+    </nav>
+  </div>
+{% elif total > 0 %}
+  <div class="border-t border-slate-100 px-5 py-4 text-xs text-slate-500 sm:px-6">
+    {% if total == 1 %}Mostrando 1 producto.{% else %}Mostrando los {{ total }} productos.{% endif %}
+  </div>
+{% endif %}
