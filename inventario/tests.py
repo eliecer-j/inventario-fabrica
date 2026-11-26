@@ -29,7 +29,9 @@ from .models import (
     Familia,
     Producto,
     Remision,
+    RemisionLinea,
 )
+from .remisiones import eliminar_producto
 from .respaldos import listar_respaldos
 from .services import ErrorImportacion, importar_reporte
 
@@ -549,7 +551,7 @@ class InventarioTests(SesionIniciadaMixin, TestCase):
         self.assertEqual(Producto.objects.count(), 3)
         self.assertIn("Ya existe un producto", respuesta.content.decode())
 
-    def test_editar_producto(self):
+    def test_editar_producto_solo_cambia_el_stock(self):
         respuesta = self.client.post(
             reverse("inventario:producto_actualizar", args=[self.camara.pk]),
             {
@@ -562,18 +564,19 @@ class InventarioTests(SesionIniciadaMixin, TestCase):
         )
         self.assertEqual(respuesta.status_code, 200)
         self.camara.refresh_from_db()
-        self.assertEqual(self.camara.nombre, "Cámara web HD")
-        self.assertEqual(self.camara.variacion, "1080p")
-        self.assertEqual(self.camara.familia.nombre, "Tecnología")
+        # La identidad del producto queda bloqueada: solo cambia el stock.
+        self.assertEqual(self.camara.nombre, "Cámara web HD 1080p")
+        self.assertEqual(self.camara.variacion, "")
+        self.assertEqual(self.camara.familia.nombre, "Electrónica")
+        self.assertEqual(self.camara.stock, 30)
 
-    def test_eliminar_producto(self):
+    def test_eliminar_producto_esta_deshabilitado(self):
         respuesta = self.client.post(
             reverse("inventario:producto_eliminar", args=[self.camara.pk]),
             HTTP_HX_REQUEST="true",
         )
-        self.assertEqual(respuesta.status_code, 200)
-        self.assertFalse(Producto.objects.filter(pk=self.camara.pk).exists())
-        self.assertIn("productoGuardado", respuesta["HX-Trigger"])
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertTrue(Producto.objects.filter(pk=self.camara.pk).exists())
 
     def test_modal_editar_y_crear(self):
         respuesta = self.client.get(
@@ -581,9 +584,20 @@ class InventarioTests(SesionIniciadaMixin, TestCase):
         )
         self.assertContains(respuesta, "Editar producto")
         self.assertContains(respuesta, self.camara.familia.nombre)
+        # Al editar, la familia, el producto y la variación van bloqueados.
+        self.assertContains(respuesta, "disabled")
+        # El guardado exige triple verificación.
+        self.assertContains(respuesta, "data-confirmar-triple")
+        # El botón de eliminar ya está deshabilitado: no apunta al endpoint.
+        self.assertNotContains(
+            respuesta,
+            reverse("inventario:producto_eliminar", args=[self.camara.pk]),
+        )
 
         respuesta = self.client.get(reverse("inventario:producto_nuevo"))
         self.assertContains(respuesta, "Nuevo producto")
+        # Crear no pide triple verificación.
+        self.assertNotContains(respuesta, "data-confirmar-triple")
 
     def test_exportar_stock_en_excel(self):
         respuesta = self.client.get(reverse("inventario:exportar_stock"))
@@ -778,11 +792,7 @@ class RemisionTests(SesionIniciadaMixin, TestCase):
         remision = Remision.objects.get(estado=Remision.PENDIENTE)
         self.assertEqual(remision.total_unidades, 10)
 
-        respuesta = self.client.post(
-            reverse("inventario:producto_eliminar", args=[self.px.pk]),
-            HTTP_HX_REQUEST="true",
-        )
-        self.assertEqual(respuesta.status_code, 200)
+        eliminar_producto(self.px)
         self.assertFalse(Producto.objects.filter(pk=self.px.pk).exists())
 
         linea = remision.lineas.get(producto__isnull=True)
@@ -810,10 +820,7 @@ class RemisionTests(SesionIniciadaMixin, TestCase):
     def test_aplicar_remision_ignora_productos_eliminados(self):
         self._previsualizar()
         remision = Remision.objects.get(estado=Remision.PENDIENTE)
-        self.client.post(
-            reverse("inventario:producto_eliminar", args=[self.px.pk]),
-            HTTP_HX_REQUEST="true",
-        )
+        eliminar_producto(self.px)
 
         respuesta = self.client.post(
             reverse("inventario:remisiones_aplicar", args=[remision.pk]),
@@ -1655,4 +1662,102 @@ class AutenticacionTests(TestCase):
         cambio = CambioStock.objects.latest("pk")
         self.assertEqual(cambio.origen, ORIGEN_IMPORTACION)
         self.assertEqual(cambio.usuario, self.usuario)
+
+
+class AdminBorradoTests(TestCase):
+    """Solo el superusuario borra remisiones y movimientos desde el admin."""
+
+    def setUp(self):
+        self.familia = crear_familia()
+        self.producto = crear_producto(self.familia, stock=10)
+        self.remision = Remision.objects.create(
+            archivo="remision.xls",
+            referencia="UID1",
+            hash="a" * 64,
+            estado=Remision.APLICADA,
+        )
+        RemisionLinea.objects.create(
+            remision=self.remision,
+            producto=self.producto,
+            producto_nombre=self.producto.nombre,
+            familia_nombre=self.familia.nombre,
+            unidades=3,
+            stock_anterior=10,
+            stock_nuevo=7,
+        )
+        self.cambio = CambioStock.objects.create(
+            producto=self.producto,
+            producto_nombre=self.producto.nombre,
+            familia_nombre=self.familia.nombre,
+            origen=ORIGEN_EDICION,
+            stock_anterior=10,
+            stock_nuevo=7,
+        )
+
+    def _superusuario(self):
+        return get_user_model().objects.create_superuser(
+            username="jefe", password="clave-segura-123"
+        )
+
+    def test_superusuario_borra_movimiento(self):
+        self.client.force_login(self._superusuario())
+        respuesta = self.client.post(
+            reverse("admin:inventario_cambiostock_delete", args=[self.cambio.pk]),
+            {"post": "yes"},
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertFalse(CambioStock.objects.filter(pk=self.cambio.pk).exists())
+
+    def test_superusuario_borra_remision_sin_tocar_el_stock(self):
+        self.client.force_login(self._superusuario())
+        respuesta = self.client.post(
+            reverse("admin:inventario_remision_delete", args=[self.remision.pk]),
+            {"post": "yes"},
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertFalse(Remision.objects.filter(pk=self.remision.pk).exists())
+        self.assertEqual(RemisionLinea.objects.count(), 0)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.stock, 10)
+
+    def test_staff_no_puede_borrar(self):
+        staff = get_user_model().objects.create_user(
+            username="staff", is_staff=True
+        )
+        self.client.force_login(staff)
+        self.client.post(
+            reverse("admin:inventario_cambiostock_delete", args=[self.cambio.pk]),
+            {"post": "yes"},
+        )
+        self.client.post(
+            reverse("admin:inventario_remision_delete", args=[self.remision.pk]),
+            {"post": "yes"},
+        )
+        self.assertTrue(CambioStock.objects.filter(pk=self.cambio.pk).exists())
+        self.assertTrue(Remision.objects.filter(pk=self.remision.pk).exists())
+
+    def test_admin_borra_producto_y_recalcula_la_remision_pendiente(self):
+        producto = crear_producto(self.familia, nombre="Pendiente", stock=5)
+        pendiente = Remision.objects.create(
+            archivo="pendiente.xls", hash="b" * 64, estado=Remision.PENDIENTE
+        )
+        RemisionLinea.objects.create(
+            remision=pendiente,
+            producto=producto,
+            producto_nombre=producto.nombre,
+            familia_nombre=self.familia.nombre,
+            unidades=4,
+            stock_anterior=5,
+            stock_nuevo=1,
+        )
+        self.client.force_login(self._superusuario())
+        self.client.post(
+            reverse("admin:inventario_producto_delete", args=[producto.pk]),
+            {"post": "yes"},
+        )
+        self.assertFalse(Producto.objects.filter(pk=producto.pk).exists())
+        pendiente.refresh_from_db()
+        self.assertEqual(pendiente.total_descontado, 0)
+        self.assertEqual(pendiente.total_faltante, 4)
+        self.assertIsNone(pendiente.lineas.get().producto)
 

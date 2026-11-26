@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.core.paginator import Paginator
-from django.db.models import Count, ProtectedError, Q, Sum
+from django.db.models import Count, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -37,7 +37,6 @@ from .movimientos import (
 from .red import datos_cliente
 from .remisiones import (
     ErrorRemision,
-    actualizar_totales,
     aplicar_remision,
     registrar_previsualizacion,
 )
@@ -464,33 +463,13 @@ def producto_actualizar(request, pk: int):
 
 @require_POST
 def producto_eliminar(request, pk: int):
-    producto = get_object_or_404(Producto, pk=pk)
-    nombre = producto.nombre_completo
-    remisiones_afectadas = list(
-        Remision.objects.filter(
-            estado=Remision.PENDIENTE, lineas__producto=producto
-        ).distinct()
-    )
-    try:
-        producto.delete()
-    except ProtectedError:
-        logger.warning("No se pudo eliminar el producto %s: tiene referencias", pk)
-        respuesta = HttpResponse(status=409)
-        respuesta["HX-Trigger"] = _disparadores(
-            _toast(
-                f"No se pudo eliminar «{nombre}»: tiene registros asociados.",
-                "error",
-            )
-        )
-        return respuesta
-    for remision in remisiones_afectadas:
-        actualizar_totales(remision)
-    respuesta = HttpResponse(_stats_oob())
+    """La eliminación de productos está deshabilitada en la aplicación.
+
+    Solo puede hacerse desde el panel de administración de Django.
+    """
+    respuesta = HttpResponse(status=403)
     respuesta["HX-Trigger"] = _disparadores(
-        {
-            "productoGuardado": {"id": None, "creado": False, "eliminado": True},
-            **_toast(f"Producto «{nombre}» eliminado.", "success"),
-        }
+        _toast("La eliminación de productos está deshabilitada.", "error")
     )
     return respuesta
 

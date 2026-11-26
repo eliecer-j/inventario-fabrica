@@ -392,16 +392,7 @@
     grupo?.querySelector("[data-confirmar-suma]")?.focus({ preventScroll: true });
   }
 
-  function enviarSuma(form) {
-    if (!form) return;
-    if (typeof form.requestSubmit === "function") {
-      form.requestSubmit();
-    } else if (window.htmx) {
-      window.htmx.trigger(form, "submit");
-    }
-  }
-
-  // Con 1 unidad se envía directamente; con más, se confirma en la fila.
+  // Cualquier cantidad, incluida 1 unidad, se confirma en la fila.
   function prepararSuma(form) {
     if (!form) return;
     if (form.classList.contains("htmx-request")) return;
@@ -416,10 +407,6 @@
     limpiarErrorSuma(form);
     entrada.value = String(resultado.valor);
 
-    if (resultado.valor === 1) {
-      enviarSuma(form);
-      return;
-    }
     pedirConfirmacionSuma(form);
   }
 
@@ -609,7 +596,7 @@
       }
 
       if (indiceResultado < 0) {
-        // Sin selección: una única coincidencia se suma directo; si hay
+        // Sin selección: una única coincidencia abre su confirmación; si hay
         // varias, Enter elige la primera para confirmar con otro Enter.
         if (filas.length === 1) sumarResultado(filas[0]);
         else marcarResultado(0);
@@ -946,6 +933,24 @@
     if (!formulario) return;
     if (!window.confirm(formulario.dataset.confirmar)) {
       evento.preventDefault();
+    }
+  });
+
+  // Triple verificación al guardar cambios en el formulario de producto (htmx).
+  const PASOS_TRIPLE = [
+    "Guardar cambios (1/3): ¿confirmas los cambios de stock?",
+    "Guardar cambios (2/3): revisa que el stock sea el correcto.",
+    "Guardar cambios (3/3): última confirmación, se guardará ahora.",
+  ];
+
+  body.addEventListener("htmx:confirm", (evento) => {
+    const formulario = evento.detail?.elt?.closest?.("[data-confirmar-triple]");
+    if (!formulario) return;
+    for (const paso of PASOS_TRIPLE) {
+      if (!window.confirm(paso)) {
+        evento.preventDefault();
+        return;
+      }
     }
   });
 

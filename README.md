@@ -152,7 +152,7 @@ CHEESECAKE | CHEESECAKE TRADICIONAL | PX | 3 | 0 | … | 1
   rechaza para no descontar dos veces.
 - Cada remisión aplicada queda en el historial con su detalle y alimenta el
   historial de cambios de stock (por lo que influye en el orden de Magic).
-- Se puede eliminar un producto aunque aparezca en una remisión: la línea se
+- Eliminar un producto desde el admin no rompe las remisiones: la línea se
   conserva marcada como *Eliminado*, ya no descuenta stock y sus unidades se
   cuentan como faltante.
 
@@ -202,9 +202,9 @@ Para restaurar: detén la aplicación, reemplaza `db.sqlite3` por el archivo
 ## Uso
 
 - **Buscar**: filtra la tabla y muestra hasta 6 coincidencias con cantidad y
-  botón **Añadir**. Con 1 unidad la suma es inmediata; con más cantidad se pide
-  confirmación en la misma fila. Cada suma muestra un aviso con **Deshacer**
-  (~8 s) que revierte la última suma si el stock no cambió después.
+  botón **Añadir**. Cualquier cantidad, incluida 1 unidad, pide confirmación en
+  la misma fila. Cada suma muestra un aviso con **Deshacer** (~8 s) que revierte
+  la última suma si el stock no cambió después.
 - **Tabla**: Magic está activado por defecto y prioriza los productos que han
   tenido más cambios de stock. El historial empieza a contarse al actualizar
   existencias en la aplicación; el botón Magic permite desactivar ese orden y
@@ -217,10 +217,14 @@ Para restaurar: detén la aplicación, reemplaza `db.sqlite3` por el archivo
   *Disponible* o *Agotado*.
 - **Filtros**: por familia y por estado, con paginación de 40 productos.
 - **Nuevo producto / editar**: modal con familia (existente o nueva), producto,
-  variación y stock inicial. Desde el mismo modal se puede eliminar.
+  variación y stock inicial. Al **editar**, la familia, el producto y la
+  variación quedan bloqueados: solo se ajusta el stock, y al pulsar **Guardar
+  cambios** se piden **tres confirmaciones seguidas** antes de aplicar el
+  cambio. La eliminación de productos está deshabilitada en la aplicación (el
+  botón aparece inactivo): solo puede hacerse desde el panel de administración.
 - **Teclado**: `/` enfoca el buscador, `↓`/`↑` recorren las coincidencias y
-  `Enter` añade la seleccionada. Si solo hay una coincidencia, `Enter` la suma
-  directamente.
+  `Enter` añade la seleccionada. Si solo hay una coincidencia, `Enter` abre su
+  confirmación igualmente.
 
 ## Detalles técnicos
 
@@ -272,7 +276,8 @@ remisiones, días vacíos y fechas inválidas. Los respaldos se prueban con el
 contenido del ZIP, la descarga, el borrado y la purga por antigüedad. El acceso
 se prueba con login/logout, redirecciones, rechazo de peticiones htmx sin sesión
 y la autoría (usuario, IP y navegador) de sumas, deshaceres, remisiones e
-importaciones.
+importaciones. También se comprueba que solo el superusuario puede borrar
+movimientos y remisiones desde el admin, sin alterar el stock.
 
 ### Panel de administración
 
@@ -281,9 +286,10 @@ python manage.py createsuperuser
 ```
 
 Disponible en `/admin/`. Desde ahí se crean y editan las cuentas que usan la
-aplicación y se consulta el historial de cambios de stock en modo lectura.
-`CambioStock` no se puede añadir, editar ni borrar desde el admin, de modo que el
-historial conserva lo que realmente ocurrió.
+aplicación, se consulta el historial de cambios de stock y se revisan las
+remisiones con su detalle. `CambioStock` y `Remision` son de solo lectura, pero
+un **superusuario** puede eliminar movimientos y remisiones. Borrar una remisión
+no revierte el stock: solo elimina el registro (y sus líneas).
 
 Para publicar la app fuera de la red local ajusta `DEBUG`, `ALLOWED_HOSTS` y
 `SECRET_KEY` en `core/settings.py` y sirve el sitio por HTTPS para que la cookie

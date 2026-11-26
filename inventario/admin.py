@@ -1,7 +1,8 @@
 from django.contrib import admin
 
-from .models import CambioStock, Familia, Producto
+from .models import CambioStock, Familia, Producto, Remision, RemisionLinea
 from .red import datos_cliente
+from .remisiones import actualizar_totales, eliminar_producto
 
 
 @admin.register(Familia)
@@ -30,6 +31,20 @@ class ProductoAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         # El admin también firma sus cambios de stock.
         obj.save(**datos_cliente(request))
+
+    def delete_model(self, request, obj):
+        # Al borrar un producto, las remisiones pendientes recalculan totales.
+        eliminar_producto(obj)
+
+    def delete_queryset(self, request, queryset):
+        pendientes = list(
+            Remision.objects.filter(
+                estado=Remision.PENDIENTE, lineas__producto__in=queryset
+            ).distinct()
+        )
+        super().delete_queryset(request, queryset)
+        for remision in pendientes:
+            actualizar_totales(remision)
 
 
 @admin.register(CambioStock)
@@ -64,4 +79,47 @@ class CambioStockAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        # Solo el superusuario puede borrar historial; el historial sigue
+        # siendo de solo lectura para el resto.
+        return request.user.is_superuser
+
+
+class RemisionLineaInline(admin.TabularInline):
+    model = RemisionLinea
+    extra = 0
+    can_delete = False
+    readonly_fields = tuple(campo.name for campo in RemisionLinea._meta.fields)
+
+    def has_add_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Remision)
+class RemisionAdmin(admin.ModelAdmin):
+    list_display = (
+        "archivo",
+        "referencia",
+        "estado",
+        "total_productos",
+        "total_unidades",
+        "total_descontado",
+        "total_faltante",
+        "creado_en",
+        "aplicado_en",
+    )
+    list_filter = ("estado", "creado_en")
+    search_fields = ("archivo", "referencia")
+    date_hierarchy = "creado_en"
+    ordering = ("-creado_en",)
+    readonly_fields = tuple(campo.name for campo in Remision._meta.fields)
+    inlines = (RemisionLineaInline,)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        # Borrar una remisión no revierte el stock; solo elimina el registro.
+        return request.user.is_superuser

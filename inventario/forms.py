@@ -16,6 +16,11 @@ ESTILO_CONTROL = (
     "focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
 )
 
+ESTILO_CONTROL_BLOQUEADO = (
+    "w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 "
+    "px-3.5 py-2.5 text-sm text-slate-500 shadow-sm outline-none"
+)
+
 
 class ProductoForm(forms.ModelForm):
     familia_nombre = forms.CharField(
@@ -65,6 +70,10 @@ class ProductoForm(forms.ModelForm):
         self.fields["stock"].initial = 0
         if self.instance.pk:
             self.fields["familia_nombre"].initial = self.instance.familia.nombre
+            # Al editar, la identidad del producto no se toca: solo el stock.
+            for campo in ("familia_nombre", "nombre", "variacion"):
+                self.fields[campo].disabled = True
+                self.fields[campo].widget.attrs["class"] = ESTILO_CONTROL_BLOQUEADO
 
     def clean_familia_nombre(self):
         nombre = formatear_display(self.cleaned_data["familia_nombre"])

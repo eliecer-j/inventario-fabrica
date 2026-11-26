@@ -253,6 +253,23 @@ def actualizar_totales(remision: Remision) -> Remision:
     return remision
 
 
+def eliminar_producto(producto: Producto) -> None:
+    """Elimina un producto y recalcula las remisiones pendientes afectadas.
+
+    La eliminación no está disponible en la aplicación (solo desde el admin de
+    Django). Las líneas de remisión conservan la foto del producto y quedan
+    marcadas como *Eliminado*.
+    """
+    pendientes = list(
+        Remision.objects.filter(
+            estado=Remision.PENDIENTE, lineas__producto=producto
+        ).distinct()
+    )
+    producto.delete()
+    for remision in pendientes:
+        actualizar_totales(remision)
+
+
 def registrar_previsualizacion(fuente) -> Remision:
     """Lee el archivo y guarda un borrador con las líneas a descontar."""
     lectura = leer_remision(fuente)
